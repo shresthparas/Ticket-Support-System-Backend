@@ -1,0 +1,204 @@
+# version: "3.9"
+
+# services:
+#   backend:
+#     build: .
+#     ports:
+#       - "8000:8000"
+#     volumes:
+#       - .:/app
+#     depends_on:
+#       - mongo
+#       - redis
+#     environment:
+#       - MONGO_DETAILS=mongodb://host.docker.internal:27017/
+
+#   mongo:
+#     image: mongo
+#     restart: always
+#     ports:
+#       - "27017:27017"
+
+#   redis:
+#     image: redis:7
+#     restart: always
+#     ports:
+#       - "6379:6379"
+
+# backend/docker-compose.yml
+
+# version: '3.8'
+
+# services:
+#   # FastAPI Application Service (No changes here)
+#   fastapi-app:
+#     build: .
+#     container_name: support_ticket_fastapi
+#     ports:
+#       - "8000:8000"
+#     depends_on:
+#       - mongodb
+#       - redis
+#       - rabbitmq  
+#     environment:
+#       MONGO_DETAILS: mongodb://host.docker.internal:27017/
+#       REDIS_URL: redis://redis:6379
+#       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F 
+#       SECRET_KEY: "your-super-long-and-random-secret-key-that-you-must-change-in-production-env"
+#     networks:
+#       - backend_network
+
+  
+#   rabbitmq:
+#     image: rabbitmq:3.11-management-alpine # Use the image with the management UI
+#     container_name: support_ticket_rabbitmq
+#     ports:
+#       - "5672:5672"   # For the app to connect
+#       - "15672:15672" # For the web management UI
+#     volumes:
+#       - rabbitmq_data:/var/lib/rabbitmq/ # Persist RabbitMQ data
+#     networks:
+#       - backend_network
+
+#   # NEW: Background Worker Service
+#   worker:
+#     build: . # It uses the same Docker image as our FastAPI app
+#     container_name: support_ticket_worker
+#     command: python -u worker.py # <-- It runs a DIFFERENT command: our worker script
+#     depends_on:
+#       - rabbitmq # It must wait for RabbitMQ
+#       - mongodb  # It might need DB access (not in this example, but good practice)
+#       - redis    # It might need Redis access (not in this example, but good practice)
+#     environment:
+#       MONGO_DETAILS: mongodb://host.docker.internal:27017/
+#       REDIS_URL: redis://redis:6379
+#       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+#     networks:
+#       - backend_network
+
+#   # MongoDB and Redis services (No changes here)
+#   mongodb:
+#     image: mongo:latest
+#     container_name: support_ticket_mongodb
+#     ports:
+#       - "27017:27017"
+#     volumes:
+#       - mongo_data:/data/db
+#     networks:
+#       - backend_network
+
+#   redis:
+#     image: redis:7.0-alpine
+#     container_name: support_ticket_redis
+#     ports:
+#       - "6379:6379"
+#     volumes:
+#       - redis_data:/data
+#     networks:
+#       - backend_network
+
+# volumes:
+#   mongo_data:
+#   redis_data:
+#   rabbitmq_data: 
+
+# networks:
+#   backend_network:
+#     driver: bridge
+
+# backend/docker-compose.yml
+
+version: '3.8' # This line can be removed in newer Docker Compose versions
+
+services:
+  
+  fastapi-app:
+    build: . 
+    container_name: support_ticket_fastapi
+    ports:
+      - "8000:8000" 
+    depends_on:
+      - mongodb 
+      - redis   
+      - rabbitmq  
+    environment:
+      
+      MONGO_DETAILS: mongodb://host.docker.internal:27017/ 
+      REDIS_URL: redis://redis:6379           
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F 
+      SECRET_KEY: "ildp dtcr dsdh cyvu" 
+
+      # --- NEW: Add Email Credentials ---
+      SMTP_SERVER: "smtp.gmail.com"
+      SMTP_PORT: 587 
+      EMAIL_SENDER: "parasshresth82@gmail.com" 
+      EMAIL_PASSWORD: "ildp dtcr dsdh cyvu" 
+    networks:
+      - backend_network
+
+  # RabbitMQ Message Broker Service
+  rabbitmq:
+    image: rabbitmq:3.11-management-alpine 
+    container_name: support_ticket_rabbitmq
+    ports:
+      - "5672:5672"   
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq/ 
+    networks:
+      - backend_network
+
+  # Background Worker Service
+  worker:
+    build: . 
+    container_name: support_ticket_worker
+    command: python -u worker.py 
+    depends_on:
+      - rabbitmq 
+      - mongodb 
+      - redis    
+    environment:
+      
+      MONGO_DETAILS: mongodb://host.docker.internal:27017/ 
+      REDIS_URL: redis://redis:6379           
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F 
+
+      # --- NEW: Add Email Credentials 
+      SMTP_SERVER: "smtp.gmail.com"
+      SMTP_PORT: 587
+      EMAIL_SENDER: "parasshresth82@gmail.com" 
+      EMAIL_PASSWORD: "ildp dtcr dsdh cyvu" 
+    networks:
+      - backend_network
+
+  # MongoDB Database Service
+  mongodb:
+    image: mongo:latest
+    container_name: support_ticket_mongodb
+    ports:
+      - "27017:27017" 
+    volumes:
+      - mongo_data:/data/db 
+    networks:
+      - backend_network
+
+  # Redis Cache Service
+  redis:
+    image: redis:7.0-alpine
+    container_name: support_ticket_redis
+    ports:
+      - "6379:6379" 
+    volumes:
+      - redis_data:/data 
+    networks:
+      - backend_network
+
+
+volumes:
+  mongo_data:
+  redis_data:
+  rabbitmq_data: 
+
+
+networks:
+  backend_network:
+    driver: bridge
